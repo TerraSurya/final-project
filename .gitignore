@@ -1,0 +1,5 @@
+*dataLearns247.html
+*dataLearns247_files/
+__pycache__/
+.ipynb_checkpoints/
+.venv/

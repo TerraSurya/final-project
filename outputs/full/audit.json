@@ -1,0 +1,11 @@
+{
+  "mode": "full",
+  "raw_rows": 1081686,
+  "duplicates": 0,
+  "invalid_rows": 2459,
+  "clean_rows": 1079227,
+  "eligible_probes": 129,
+  "metadata_unmatched": 0,
+  "start_utc": "2026-11-10T00:00:00+00:00",
+  "stop_exclusive_utc": "2026-12-10T00:00:00+00:00"
+}
