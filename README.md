@@ -1,33 +1,46 @@
-# Analisis Latensi dan Packet Loss IPv4 vs IPv6
+# IPv4 vs IPv6 dari Indonesia ke K-root
 
-Proyek Analisis Big Data ini membandingkan pengukuran ping ICMP IPv4 dan IPv6 dari probe RIPE Atlas di Indonesia menuju layanan K-root. Analisis menggunakan pasangan probe dan jam yang sama selama 10 November–9 Desember 2026 UTC. Visualisasi waktu menggunakan WIB.
+**Proyek akhir Big Data Analytics · TI3C**
 
-## Cara menjalankan
+| Materi | Isi |
+| --- | --- |
+| [Notebook lengkap](outputs/analisis_ripe_atlas_full.ipynb) | Kode PySpark, hasil eksekusi, tabel, dan grafik |
+| [Sumber data RIPE Atlas](data/README.md) | ID pengukuran, [360 tautan API](data/batch.csv), skema, dan kriteria pemilihan probe |
+| [Materi presentasi (PDF, 14 halaman)](materi/IPv4-vs-IPv6.pdf) | Pertanyaan, metode, visualisasi, dan ringkasan hasil |
 
-Jalankan dari folder `final-project` dengan Google Colab CLI resmi. Autentikasi yang diminta CLI dilakukan dengan akun Google yang punya akses runtime. Gunakan runtime CPU. Notebook memeriksa Java 17 atau 21 dan menggunakan PySpark 4.1.3.
+## Apakah IPv4 selalu lebih cepat?
 
-1. Jalankan blok Colab CLI di [PLAN.md](PLAN.md#eksekusi-dan-verifikasi-lewat-colab-cli). Mode `smoke` memakai dua pengukuran dari satu probe pada tanggal 9 Desember UTC. Mode `full` mengambil data 30 hari, menjalankan Spark, dan mengunduh arsip.
-2. Buka notebook penuh yang menyimpan output sel. Gunakan `full/temuan.md`, `full/ringkasan.csv` dan grafik di arsip untuk memeriksa kesimpulan. Setiap grafik memiliki tabel agregat yang dapat diperiksa ulang.
-3. Untuk tes regresi pada mesin yang memiliki Java dan PySpark, jalankan `python -m unittest discover -p test_ripe_atlas.py` dari folder ini.
+Pada 33 dari 50 titik ukur (*probe*), waktu pulang-pergi paket (RTT) di persentil ke-95 lebih tinggi pada IPv6. **Di 17 titik lainnya, IPv6 justru lebih cepat pada persentil yang sama.** Perbedaan ini penting bagi operator yang ingin menentukan jalur mana yang perlu diperiksa lebih dulu.
 
-Data mentah disimpan di runtime dan tidak disertakan ke arsip. Manifest mendokumentasikan status serta jumlah record per batch. Batch yang telah selesai dapat dipakai kembali selama runtime masih tersedia. Jika runtime sudah ditutup, permintaan dijalankan ulang dari API.
-
-## Hasil eksekusi
-
-Uji sampel Colab memproses 698 record. Eksekusi penuh memproses 1.081.686 record dari 360 batch. Setelah pembersihan, 1.079.227 record lolos. Perbandingan packet loss mencakup 54 probe dan 35.786 jam-probe berpasangan.
+Kami membandingkan ping ICMP ke K-root pada **probe dan jam yang sama** selama 10 November–9 Desember 2026 UTC. PySpark memproses 1.081.686 catatan pengukuran. Sebanyak 1.079.227 catatan lolos validasi.
 
 | Metrik | IPv4 | IPv6 |
 | --- | ---: | ---: |
 | RTT median | 13,11 ms | 18,55 ms |
-| RTT p95 | 92,73 ms | 174,76 ms |
+| RTT persentil ke-95 | 92,73 ms | 174,76 ms |
 | Packet loss | 0,678% | 11,410% |
+| Paket terkirim | 1.600.123 | 1.602.201 |
 
-[Notebook lengkap dengan output](outputs/analisis_ripe_atlas_full.ipynb) · [Temuan dan batasan](outputs/full/temuan.md) · [Arsip CSV, PNG, dan manifest](outputs/ripe-atlas-outputs.zip)
+[Ringkasan CSV](outputs/full/ringkasan.csv) · [Distribusi RTT](outputs/full/rtt_distribution.png) · [Selisih p95 tiap probe](outputs/full/p95_delta_by_probe.png)
 
-## Cara membaca perbandingan
+## Kapan selisih packet loss terbesar?
 
-- **RTT p50 dan p95** dihitung dari balasan yang memiliki RTT valid. Kedua protokol harus memiliki balasan valid pada probe dan jam yang dibandingkan.
-- **Packet loss** dihitung dari total paket yang dikirim dan diterima. Timeout dengan paket terkirim ikut dihitung sebagai loss. Jam ketika tidak tersedia catatan kedua protokol tidak dipakai untuk perbandingan.
-- **Anycast dan cakupan.** Layanan yang dituju sama, tetapi instance dan jalur IPv4 dan IPv6 bisa berbeda. Metadata probe menggambarkan snapshot saat pengambilan. Hasil mendeskripsikan probe peserta dan tidak mengukur keseluruhan jaringan Indonesia.
+Pada **3 Desember 2026 pukul 04.00 WIB**, 51 probe mencatat 5 paket tanpa balasan dari 2.295 paket IPv4 (0,22%) dan 380 dari 2.288 paket IPv6 (16,61%). Ini selisih terbesar antara kedua protokol dalam satu jam selama periode pengamatan.
 
-[Sumber RIPE Atlas](https://atlas.ripe.net/docs/getting-started/built-in-measurements.html) · [Skema pengukuran](https://atlas.ripe.net/docs/apis/measurement-result-format/version-5000/) · [Google Colab CLI](https://github.com/googlecolab/google-colab-cli)
+![Packet loss per hari dan jam WIB pada IPv4 dan IPv6. Sel abu-abu menandai waktu tanpa data berpasangan.](outputs/full/loss_heatmap.png)
+
+[Data per jam dalam WIB](outputs/full/loss_wib.csv) · [Hasil per probe dan jam dalam UTC](outputs/full/probe_hours.csv) · [Arsip tabel, grafik, dan manifest](outputs/ripe-atlas-outputs.zip)
+
+## Cara membaca hasil
+
+- **Packet loss** mencakup 35.786 pasangan probe dan jam dari 54 probe. Paket yang terkirim tanpa balasan tetap dihitung. Jam tanpa catatan salah satu protokol dikeluarkan.
+- **RTT** memerlukan balasan valid dari kedua protokol pada jam yang sama. Sebanyak 50 probe memenuhi syarat ini. Persentil ke-95 adalah ambang waktu yang mencakup sekitar 95% balasan.
+- **Cakupan** terbatas pada ping ke K-root dari probe yang diamati. Karena K-root menggunakan anycast, kedua protokol bisa melewati jalur dan mencapai lokasi server yang berbeda. Hasil ini belum mewakili seluruh jaringan Indonesia.
+
+## Menjalankan ulang
+
+1. [Buka notebook sumber di Google Colab](https://colab.research.google.com/github/TerraSurya/final-project/blob/main/analisis_ripe_atlas.ipynb) atau unduh [berkas IPYNB](analisis_ripe_atlas.ipynb). Gunakan runtime CPU dengan Java 17 atau 21. Notebook menyiapkan PySpark 4.1.3.
+2. Untuk uji singkat, tambahkan sel berisi `%env RIPE_MODE=smoke` sebelum sel kode pertama. Mode ini memakai probe 6521 pada 9 Desember. Tanpa pengaturan tersebut, notebook menjalankan analisis penuh selama 30 hari.
+3. Jalankan semua sel secara berurutan. Unduh `/content/ripe-atlas-outputs.zip` dari panel berkas Colab setelah selesai. [Contoh hasil uji singkat](outputs/analisis_ripe_atlas_smoke.ipynb) tersedia untuk perbandingan.
+
+Untuk menjalankan pengujian lokal, gunakan Python 3.11 atau lebih baru dengan Java dan PySpark sesuai versi di atas, lalu jalankan `python -m unittest test_ripe_atlas` dari direktori utama repo.

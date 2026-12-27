@@ -3,3 +3,21 @@
 __pycache__/
 .ipynb_checkpoints/
 .venv/
+
+# Berkas kerja lokal, rekaman, dan identitas anggota
+/video/
+/scripts/
+/presentasi.md
+/PLAN.md
+.obsidian/
+.env
+.env.*
+
+# Unduhan asli dan hasil eksekusi lokal
+ripe-atlas-data/
+ripe-atlas-results/
+pings.jsonl
+/ripe-atlas-outputs.zip
+/analisis_ripe_atlas_output.ipynb
+/spark-warehouse/
+/artifacts/
